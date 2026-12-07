@@ -18,14 +18,35 @@ ap.add_argument('--end', type=int)
 ap.add_argument('--out', default='out/blender_frames')
 a = ap.parse_args(script_args)
 
+print(f"Python: {sys.executable}", flush=True)
+print(f"sys.path: {sys.path[:3]}...", flush=True)
+
 repo = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, repo)
 
-from core.ir import load
-from core.style_dna import style_dna
-from text.shape_arabic import shape
-from render.blender.build_scene import (clear, hdri_studio, lights, camera, ground, setup_render)
-from render.blender.glyph_curves import glyph_object
+try:
+    from core.ir import load
+    from core.style_dna import style_dna
+    print("✅ تم استيراد core", flush=True)
+except ImportError as e:
+    print(f"❌ فشل استيراد core: {e}", file=sys.stderr)
+    sys.exit(1)
+
+try:
+    from text.shape_arabic import shape
+    print("✅ تم استيراد text.shape_arabic", flush=True)
+except ImportError as e:
+    print(f"❌ فشل استيراد text.shape_arabic: {e}", file=sys.stderr)
+    print("تأكد من تثبيت uharfbuzz و fonttools في بيئة Blender", file=sys.stderr)
+    sys.exit(1)
+
+try:
+    from render.blender.build_scene import (clear, hdri_studio, lights, camera, ground, setup_render)
+    from render.blender.glyph_curves import glyph_object
+    print("✅ تم استيراد render.blender", flush=True)
+except ImportError as e:
+    print(f"❌ فشل استيراد render.blender: {e}", file=sys.stderr)
+    sys.exit(1)
 
 import bpy
 from mathutils import noise

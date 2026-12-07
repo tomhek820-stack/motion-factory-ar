@@ -31,8 +31,20 @@ jobs:
           curl -L -o b.tar.xz https://download.blender.org/release/Blender4.5/blender-4.5.0-linux-x64.tar.xz
           tar xf b.tar.xz && mv blender-4.5.0-linux-x64 blender
 
-      - name: Python deps
+      - name: Python deps (system)
         run: pip install cairosvg fonttools uharfbuzz numpy jsonschema
+
+      - name: Python deps (Blender internal)
+        run: |
+          # Blender يستخدم Python المدمج — نثبت الحزم بداخله
+          ./blender/blender -b --factory-startup --python-expr "
+          import sys, subprocess
+          print('Blender Python:', sys.executable)
+          print('Blender Python path:', sys.path)
+          subprocess.check_call([sys.executable, '-m', 'ensurepip', '--upgrade'])
+          subprocess.check_call([sys.executable, '-m', 'pip', 'install', '--upgrade', 'pip'])
+          subprocess.check_call([sys.executable, '-m', 'pip', 'install', 'uharfbuzz', 'fonttools'])
+          "
 
       - name: Piper + voice + font
         run: |
@@ -65,9 +77,8 @@ jobs:
             --audio-timings out/timings.json \
             --start 0 --end "$DURATION" \
             --out out/blender_frames
-          # تحقق صريح من وجود الإطارات
-          ls -lh out/blender_frames/*.png | head -5
-          echo "Total frames: $(ls out/blender_frames/*.png | wc -l)"
+          ls -lh out/blender_frames/*.png 2>/dev/null | head -5
+          echo "Total frames: $(ls out/blender_frames/*.png 2>/dev/null | wc -l)"
 
       - name: Encode
         run: |
