@@ -31,7 +31,7 @@ def frame(t, words, dna, duration):
     # كلمات: دخول نابضي لكل حرف + رفع + تلاشٍ
     for w in words:
         s = w["size"]/w["upem"]
-        tx = W - 90 - w["width"]*s
+        tx = w["tx"]
         ty = w["y"]
         o.append(f'<g transform="translate({tx:.1f},{ty:.1f}) scale({s:.6f},{-s:.6f})" fill="{p["fg"]}">')
         for j,g in enumerate(w["glyphs"]):

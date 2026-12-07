@@ -32,6 +32,7 @@ class T(unittest.TestCase):
         self.assertIn("duration", r["entrance"])
     def test_demo_scene_passes(self):
         p = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),"scenes","demo.json")
-        self.assertEqual(validate(json.load(open(p, encoding="utf-8"))), [])
+        with open(p, encoding="utf-8") as fh:
+            self.assertEqual(validate(json.load(fh)), [])
 
 if __name__ == "__main__": unittest.main()
