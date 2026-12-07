@@ -1,0 +1,17 @@
+{
+  "id": "demo-ar-001",
+  "duration": 10,
+  "fps": 30,
+  "font": "assets/fonts/Tajawal-Bold.ttf",
+  "layout_graph": "hero-stack-v1",
+  "phrases": ["الإبداع ليس فكرة", "بل نظام يعمل"],
+  "shots": [{"kind":"hook"},{"kind":"statement"},{"kind":"close"}],
+  "layers": [
+    {"id":"bg","entrance":{"t":0},"idle":{"drift":true},"exit":{"t":99},
+     "reaction":{"source":"audio","map":"pulse"}},
+    {"id":"headline","entrance":{"t":0},"idle":{"breathe":true},"exit":{"t":99},
+     "reaction":{"source":"audio","map":"word_trigger"}},
+    {"id":"progress","entrance":{"t":0},"idle":{"fill":true},
+     "reaction":{"source":"audio","map":"time"}}
+  ]
+}
