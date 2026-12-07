@@ -1,6 +1,14 @@
 """رندر shard من IR مع فشل صريح عند أي مشكلة."""
 import sys, os, json, argparse, math, subprocess
 
+# استخراج args بعد '--' فقط
+script_args = []
+if '--' in sys.argv:
+    idx = sys.argv.index('--')
+    script_args = sys.argv[idx+1:]
+else:
+    script_args = sys.argv[1:]
+
 ap = argparse.ArgumentParser()
 ap.add_argument('--scene', required=True)
 ap.add_argument('--seed', default='0')
@@ -8,7 +16,7 @@ ap.add_argument('--audio-timings')
 ap.add_argument('--start', type=int, default=0)
 ap.add_argument('--end', type=int)
 ap.add_argument('--out', default='out/blender_frames')
-a, _ = ap.parse_known_args()
+a = ap.parse_args(script_args)
 
 repo = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, repo)
