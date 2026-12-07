@@ -1,0 +1,82 @@
+name: blender-demo
+on:
+  workflow_dispatch:
+    inputs:
+      seed: { description: 'Style seed', default: '20261207' }
+jobs:
+  render3d:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+
+      - name: System deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg libcairo2 libsndfile1 \
+            libxi6 libxrender1 libgl1 libegl1 libsm6 libxkbcommon0 libxxf86vm1
+
+      - name: Cache Blender
+        id: cb
+        uses: actions/cache@v4
+        with:
+          path: blender
+          key: blender-4.5.0-linux-x64
+
+      - name: Install Blender 4.5
+        if: steps.cb.outputs.cache-hit != 'true'
+        run: |
+          curl -L -o b.tar.xz https://download.blender.org/release/Blender4.5/blender-4.5.0-linux-x64.tar.xz
+          tar xf b.tar.xz && mv blender-4.5.0-linux-x64 blender
+
+      - name: Python deps
+        run: pip install cairosvg fonttools uharfbuzz numpy jsonschema
+
+      - name: Piper + voice + font
+        run: |
+          curl -L -o piper.tar.gz https://github.com/rhasspy/piper/releases/download/2023.11.14-2/piper_linux_x86_64.tar.gz
+          tar xzf piper.tar.gz
+          mkdir -p models assets/fonts
+          B=https://huggingface.co/rhasspy/piper-voices/resolve/main/ar/ar_JO/kareem/medium
+          curl -L -o models/ar.onnx      "$B/ar_JO-kareem-medium.onnx"
+          curl -L -o models/ar.onnx.json "$B/ar_JO-kareem-medium.onnx.json"
+          curl -L -o assets/fonts/Tajawal-Bold.ttf https://github.com/google/fonts/raw/main/ofl/tajawal/Tajawal-Bold.ttf
+
+      - name: Generate audio + timings
+        run: |
+          python -c "
+          import sys; sys.path.insert(0,'.')
+          from audio.synth import synth
+          import json
+          ir = json.load(open('scenes/demo.json', encoding='utf-8'))
+          synth(ir['phrases'], './piper/piper', 'models/ar.onnx', 'out')
+          "
+
+      - name: Render 3D frames
+        run: |
+          SEED="${{ inputs.seed }}"
+          DURATION=$(python -c "import json;print(int(json.load(open('out/timings.json'))['duration']*30))")
+          ./blender/blender -b --factory-startup \
+            -P render/blender/render_shard.py -- \
+            --scene scenes/demo.json --seed "$SEED" \
+            --audio-timings out/timings.json \
+            --start 0 --end "$DURATION" \
+            --out out/blender_frames
+
+      - name: Encode
+        run: |
+          ffmpeg -y -framerate 30 -i out/blender_frames/f_%04d.png \
+            -i out/voice.wav \
+            -vf "format=yuv420p" -c:v libx264 -preset medium -crf 19 \
+            -profile:v high -movflags +faststart \
+            -c:a aac -b:a 192k -ar 48000 -ac 2 -shortest \
+            out/final/3d-9x16.mp4
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: blender-demo-${{ inputs.seed }}
+          path: |
+            out/final/3d-9x16.mp4
+            out/timings.json
