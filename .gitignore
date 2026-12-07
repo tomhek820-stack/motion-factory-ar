@@ -2,7 +2,6 @@ out/
 bin/
 models/
 piper/
-blender/
 assets/fonts/*.ttf
 __pycache__/
 *.pyc
@@ -12,3 +11,5 @@ __pycache__/
 *.sqlite
 style.sqlite
 .repo-name
+blender/*.blend
+blender/*.blend1
