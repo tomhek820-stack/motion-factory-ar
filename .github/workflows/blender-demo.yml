@@ -58,15 +58,24 @@ jobs:
         run: |
           SEED="${{ inputs.seed }}"
           DURATION=$(python -c "import json;print(int(json.load(open('out/timings.json'))['duration']*30))")
+          echo "Frames to render: 0 to $DURATION"
           ./blender/blender -b --factory-startup \
             -P render/blender/render_shard.py -- \
             --scene scenes/demo.json --seed "$SEED" \
             --audio-timings out/timings.json \
             --start 0 --end "$DURATION" \
             --out out/blender_frames
+          # تحقق صريح من وجود الإطارات
+          ls -lh out/blender_frames/*.png | head -5
+          echo "Total frames: $(ls out/blender_frames/*.png | wc -l)"
 
       - name: Encode
         run: |
+          FRAME_COUNT=$(ls out/blender_frames/*.png 2>/dev/null | wc -l)
+          if [ "$FRAME_COUNT" -eq 0 ]; then
+            echo "❌ لا توجد إطارات للرندر — فشل خطوة Blender"
+            exit 1
+          fi
           ffmpeg -y -framerate 30 -i out/blender_frames/f_%04d.png \
             -i out/voice.wav \
             -vf "format=yuv420p" -c:v libx264 -preset medium -crf 19 \
